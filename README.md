@@ -25,20 +25,13 @@ From there I followed [a 2014 study of phone contacts](https://pmc.ncbi.nlm.nih.
 
 For counties $i$ and $j$, the index is
 
-$$
-\text{SCI}_{ij} = c \frac{F_{ij}}{|S_i| |S_j|}
-\qquad\text{and}\qquad
-\text{SCI}_{ii} = c \frac{F_{ii}}{|S_i| (|S_i| - 1)}
-$$
+$\displaystyle \text{SCI} _ {ij} = c \frac{F_{ij}}{|S_i| |S_j|}$ &nbsp; and &nbsp; $\displaystyle \text{SCI} _ {ii} = c \frac{F_{ii}}{|S_i| (|S_i| - 1)}$
 
 where $F$ is friendships, $|S_i|$ is the Facebook users in county $i$, and $c$ is the unknown scale. It is the same for every pair, so it can't change a slope. The code also divides the index by $10^9$, which can't either. Meta adds a little noise to the index for privacy.
 
 Multiplying the users back in and adding up gives a total $k_i$ for each county. Inside, it is only $i$ with itself, and elsewhere, it is $i$ with every other county. The share on Facebook is $s_i = |S_i| / N_i$, where $N_i$ is everyone in the county. The line is fitted by ordinary least squares:
 
-$$
-\log_{10}\frac{K_i}{\langle K \rangle} = \beta \log_{10}\frac{N_i}{\langle N \rangle} + \gamma + \varepsilon_i,
-\qquad K_i = \frac{k_i}{s_i}
-$$
+$\displaystyle \log_{10}\frac{K_i}{\langle K \rangle} = \beta \log_{10}\frac{N_i}{\langle N \rangle} + \gamma + \varepsilon_i$ &nbsp; with &nbsp; $\displaystyle K_i = \frac{k_i}{s_i}$
 
 The angle brackets are plain averages over counties, $\beta$ is the slope, $\gamma$ is the height of the line, and $\varepsilon_i$ is how far county $i$ is from it. The 95% ranges for $\beta$ let counties in the same state be related (standard errors clustered by state).
 
