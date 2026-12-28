@@ -27,17 +27,19 @@ Inputs (read from ``source/``):
   October 2021, county-to-county. Columns: ``user_loc``, ``fr_loc``,
   ``scaled_sci``. Includes both (i,j) and (j,i) entries.
 - ``source/users/county_users.csv``: ESRI 2022 county estimates.
-  ``MP19049a_B`` is the 2022 Facebook MAU estimate, ``TOTPOP_CY`` is the
-  2022 total population, ``ID`` is the 5-digit FIPS county code.
-- ``source/crosswalk/list1.xls``: U.S. BLS county-to-CBSA crosswalk used
-  to map each FIPS county to its CBSA, MSA, or muSA.
+  ``MP19049a_B`` is the 2022 survey-based estimate of adults who used
+  Facebook in the last 30 days, ``TOTPOP_CY`` is the 2022 total
+  population, ``ID`` is the 5-digit FIPS county code.
+- ``source/crosswalk/list1.xls``: U.S. Census Bureau county-to-CBSA
+  crosswalk (February 2013), used to map each FIPS county to its CBSA,
+  MSA, or muSA.
 
 Method:
-Connection counts are recovered from the Meta SCI formula by inverting
-the published normalization. CBSA-level totals exploit the conservation
-identity ``Total = ICIC + ICCC + OCOC`` so the cross-covering OCOC term
-is recovered by subtraction rather than enumerated over the full ~10M-row
-symmetric edge list explicitly. Coverage rescaling and normalization by
+Connections are recovered from the Meta SCI formula by inverting the
+published normalization. Meta scales the index, so they are proportional
+to the real number and are not counts. At the CBSA level, ICIC, ICCC and
+OCOC are each summed over the full ~10M-row symmetric edge list, and
+``Total = ICIC + ICCC + OCOC``. Coverage rescaling and normalization by
 the GEOID-level averages follow Schlapfer et al. (2014).
 """
 
@@ -54,34 +56,35 @@ df_users = pd.read_csv('F:\\dsl_CLIMA\\projects\\submittable\\clima\\source\\use
 df_crosswalk = pd.read_excel('F:\\dsl_CLIMA\\projects\\submittable\\clima\\source\\crosswalk\\list1.xls', header=2, dtype=str)
 
 # ----------------------------------------------------------------------
-# BLS crosswalk: drop the three trailing footer rows, combine the state
-# and county FIPS columns into one 5-digit FIPS, and keep only the
-# columns we need downstream.
+# Census Bureau crosswalk: drop the three trailing footer rows, combine
+# the state and county FIPS columns into one 5-digit FIPS, and keep only
+# the columns we need downstream.
 # ----------------------------------------------------------------------
 df_crosswalk = df_crosswalk.iloc[:-3]
 df_crosswalk['FIPS'] = df_crosswalk['FIPS State Code'] + df_crosswalk['FIPS County Code']
 df_crosswalk['FIPS'] = df_crosswalk['FIPS'].astype(str).str.zfill(5)
 
-# Connecticut reorganization (2023): the Census Bureau replaced
+# Connecticut reorganization (2022): the Census Bureau replaced
 # Connecticut's eight historical counties with nine Council-of-
 # Governments planning regions as the new "county-equivalent" units.
 # The October 2021 SCI and the 2022 ESRI user/population estimates
 # both predate this transition and use the original eight-county FIPS
-# codes (09001 Fairfield through 09015 Windham). When the BLS crosswalk
-# vintage carries the new planning-region FIPS (09110..09190) instead,
+# codes (09001 Fairfield through 09015 Windham). The February 2013
+# crosswalk used here has them too, so this step changes nothing. If a
+# newer one carries the planning-region FIPS (09110..09190) instead,
 # we remap each new code back to the historical county it overlaps
 # most heavily with so the crosswalk joins cleanly against the SCI and
 # ESRI tables. The mapping follows the dominant geographic overlap
 # reported in the official Census Bureau crosswalk between the two
-# vintages; the two planning regions that straddle more than one
-# historical county (Naugatuck Valley and Western Connecticut) are
+# vintages; planning regions that straddle more than one historical
+# county (such as Naugatuck Valley and Western Connecticut) are
 # assigned to the county containing the larger share of their 2020
 # population. After the remap we drop the duplicate rows that the
 # many-to-one collapse creates (e.g., both 09110 and the original 09003
 # Hartford mapping to 09003), keeping the first crosswalk entry for
-# each FIPS. This is the mirror image of the Alaska reorganization
-# below: Alaska had two areas merge into one, Connecticut had eight
-# areas split into nine, and in both cases we collapse the post-
+# each FIPS. This is similar to the Alaska reorganization
+# below: Alaska had one area split into two, Connecticut had eight
+# areas replaced by nine, and in both cases we collapse the post-
 # transition vintage back to the pre-transition FIPS so the rest of
 # the pipeline sees a single consistent geography.
 ct_planning_to_county = {
@@ -115,17 +118,18 @@ df_users = df_users.set_index('FIPS')
 df_users = df_users.groupby(df_users.index)[['user_count', 'pop']].sum()
 
 # Alaska reorganization: 02261 (Valdez-Cordova) was split into 02063
-# (Chugach) and 02066 (Copper River) after the 2020 redistricting. We
+# (Chugach) and 02066 (Copper River) in January 2019. We
 # re-merge them under 02261 so the SCI (which still uses the pre-split
-# replacement code) joins cleanly to ESRI.
-# 15005 (Kalawao County, HI) is dropped because its population is in the
-# low double digits and produces extreme outliers on log-scale plots.
+# code) joins cleanly to ESRI.
+# 15005 (Kalawao County, HI) is dropped. The SCI file has no rows for it,
+# and ESRI puts its population at 78.
 df_users.loc['02261'] = df_users.loc[['02066', '02063']].sum()
 df_users = df_users.drop(index=['02066', '02063', '15005'])
 
 # ----------------------------------------------------------------------
-# Restrict the SCI to cleaned FIPS pairs and recover Facebook connection
-# counts. The published SCI is multiplied by 1e9, hence the division.
+# Restrict the SCI to cleaned FIPS pairs and recover Facebook
+# connections. The published SCI is scaled to a maximum of 1e9, hence the
+# division. The result is proportional to the real number, not a count.
 #
 # Meta SCI formulas (inverted to solve for connection counts):
 #   SCI_{i,i} = FB_Conn_{i,i} / (|S_i| * (|S_i| - 1))
@@ -248,9 +252,9 @@ df_cbsa['total connections'] = df_cbsa['total inter_cbsa connections'] + df_cbsa
 
 # ----------------------------------------------------------------------
 # Coverage rescaling (Schlapfer et al. 2014).
-# s = |S| / N. Rescaled degree K_r = k / s recovers the population-level
-# degree the SCI undercounts because it only sees the Facebook-active
-# subset of residents.
+# s = |S| / N. Rescaled degree K_r = k / s estimates the population-level
+# degree. The SCI only sees the Facebook-active subset of residents, so
+# this assumes the others have as many connections.
 # ----------------------------------------------------------------------
 df_cbsa['coverage est'] = df_cbsa['user_est'] / df_cbsa['pop_est']
 
@@ -261,8 +265,8 @@ df_cbsa['rescaled total connections'] = df_cbsa['total connections'] / df_cbsa['
 # ----------------------------------------------------------------------
 # Subset to MSA-only and muSA-only views. The normalization averages
 # below are taken *within* each subpopulation so each regression's
-# normalization is internally consistent and not contaminated by the
-# size mismatch between metropolitan and micropolitan areas.
+# normalization is internally consistent. This changes the intercepts,
+# not the slopes.
 # ----------------------------------------------------------------------
 df_msa = df_cbsa[df_cbsa['metro_micro_area'] == 'Metropolitan Statistical Area'].copy()
 df_musa = df_cbsa[df_cbsa['metro_micro_area'] == 'Micropolitan Statistical Area'].copy()
@@ -272,8 +276,8 @@ df_musa['normed pop_est'] = df_musa['pop_est'] / df_musa['pop_est'].mean()
 df_cbsa['normed pop_est'] = df_cbsa['pop_est'] / df_cbsa['pop_est'].mean()
 
 # Normalize each rescaled-connection column by its own mean so the
-# resulting series is centered around 1 and the OLS fit becomes
-# scale-invariant.
+# resulting series is centered around 1. This changes the intercept of
+# the OLS fit, not the slope or R^2.
 df_msa['rescaled total inter_cbsa connections'] = (
     df_msa['rescaled total inter_cbsa connections'] / df_msa['rescaled total inter_cbsa connections'].mean()
 )

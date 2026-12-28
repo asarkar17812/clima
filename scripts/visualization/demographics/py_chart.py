@@ -174,9 +174,7 @@ def plot_pie(data, labels, title, palette='Blues', ax=None, radius=1.6):
         print(f"Warning: Mismatch between data and labels for {title}")
         return
 
-    # Logical orderings for the two figure types. Hispanic and "all"
-    # buckets are filtered out automatically because they don't appear
-    # in either list.
+    # Logical orderings for the two figure types.
     edu_order = [
         "No HS Diploma", "Only HS Diploma", "GED", "Incomplete College Degree",
         "Associate", "Bachelor", "Master", "Professional", "Doctorate"

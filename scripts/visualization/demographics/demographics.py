@@ -2,8 +2,9 @@
 demographics.py
 ===============
 Census-block demographic figures for the Hamilton Beach + Howard Beach
-focus communities (FIPS prefix ``360810884006``), with NYC-wide
-census-block averages overlaid for comparison.
+focus communities (FIPS prefix ``360810884006``), with New York
+State averages overlaid for comparison. (The figure labels say NYC, but
+the files cover the whole state and nothing here filters them.)
 
 Data sources (read from ``source/census demographic files/``):
 
@@ -27,7 +28,8 @@ the script produces:
 - Housing tenure (owner-occupied vs. renter-occupied).
 
 Outputs are written under ``plots/demographics/bar charts/`` in
-sub-folders by figure type.
+sub-folders by figure type. Of the per-block household size figures,
+only the last is written, to ``race distribution/``.
 """
 
 import pandas as pd
@@ -36,7 +38,7 @@ import matplotlib.pyplot as plt
 
 # ----------------------------------------------------------------------
 # Load every relevant 2020 Decennial Census DHC file. GEO_ID and NAME
-# are read as strings so the 22-character block identifiers and full
+# are read as strings so the 24-character block identifiers and full
 # block names survive intact.
 # ----------------------------------------------------------------------
 df_tenure = pd.read_csv('F:\\dsl_CLIMA\\projects\\submittable\\clima\\source\\census demographic files\\DECENNIALDHC2020.H4-Data.csv', dtype={'GEO_ID': str, 'NAME': str})
@@ -85,7 +87,7 @@ def plot_population_pyramid(df_subset, df_all):
 
     Bars show the target-block percentage of total target-block
     population in each age bucket, split into male (left, blue) and
-    female (right, pink). NYC-wide census-block averages are overlaid
+    female (right, pink). New York State averages are overlaid
     as dots for direct comparison.
 
     Parameters
@@ -93,8 +95,8 @@ def plot_population_pyramid(df_subset, df_all):
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks (used to compute the citywide
-        averages).
+        DHC rows for all New York State census blocks (used to compute
+        the statewide averages).
     """
     # P12 male age columns: P12_003N..P12_025N (23 buckets).
     # P12 female age columns: P12_027N..P12_049N (23 buckets).
@@ -120,7 +122,7 @@ def plot_population_pyramid(df_subset, df_all):
     male_percent = (male_totals / total_subset) * 100
     female_percent = (female_totals / total_subset) * 100
 
-    # NYC-wide averages, restricting to non-empty blocks.
+    # Statewide averages, restricting to non-empty blocks.
     df_nonzero = df_all[df_all['P12_001N'] > 0].copy()
     total_all = df_nonzero[male_cols + female_cols].sum().sum()
     male_avg = df_nonzero[male_cols].sum() / total_all * 100
@@ -165,7 +167,7 @@ def plot_population_pyramid(df_subset, df_all):
     ax.barh(y, female_percent.values, color='lightcoral', alpha=0.7, label='Percent Female',
             left=center_padding)
 
-    # NYC-average reference dots, shifted out by the center padding so
+    # State-average reference dots, shifted out by the center padding so
     # they align with their respective sides.
     ax.plot(-male_avg.values - center_padding, y, 'o', color='navy', label='NYC Census Block Avg Male')
     ax.plot(female_avg.values + center_padding, y, 'o', color='darkred', label='NYC Census Block Avg Female')
@@ -231,7 +233,7 @@ def plot_population_pyramid_by_block(df_subset, df_all):
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks (citywide averages).
+        DHC rows for all New York State census blocks (statewide averages).
     """
     male_cols = [f'P12_{i:03}N' for i in range(3, 26)]
     female_cols = [f'P12_{i:03}N' for i in range(27, 50)]
@@ -312,7 +314,8 @@ def plot_population_pyramid_by_block(df_subset, df_all):
         ax.xaxis.set_ticks_position('bottom')
         ax.xaxis.set_label_position('bottom')
 
-        # Last four chars of the GEO_ID = block-within-block-group code.
+        # Last four chars of the GEO_ID = block code; its first digit is the
+        # block group.
         block_code = str(row['GEO_ID'])[-4:]
         ax.set_title(f"Age/Sex Population Distribution for Block {block_code}",
                      fontsize=label_fontsize + 4, fontweight='bold')
@@ -330,7 +333,7 @@ def plot_race_distribution_by_block(df_subset, df_all):
     """Plot the race / ethnicity distribution for the target blocks.
 
     Renders one aggregate plot for the union of the target blocks and
-    one plot per individual block. Categories are sorted by NYC-wide
+    one plot per individual block. Categories are sorted by statewide
     descending percentage so the order is consistent across panels.
     Hispanic / Latino is treated as a single combined category that
     cuts across race.
@@ -340,7 +343,7 @@ def plot_race_distribution_by_block(df_subset, df_all):
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks.
+        DHC rows for all New York State census blocks.
     """
     # Selected race categories (non-Hispanic alone).
     race_cols = {
@@ -362,7 +365,7 @@ def plot_race_distribution_by_block(df_subset, df_all):
     race_vals_all["Hispanic or Latino (All)"] = df_all[hispanic_cols].sum().sum()
     avg_pct = {k: (v / total_all_pop) * 100 for k, v in race_vals_all.items()}
 
-    # Sort categories by NYC-wide percentage so the largest groups
+    # Sort categories by statewide percentage so the largest groups
     # appear first.
     sorted_items = sorted(avg_pct.items(), key=lambda x: x[1], reverse=True)
     categories = [k for k, _ in sorted_items]
@@ -459,7 +462,7 @@ def plot_household_size_distribution(df_subset, df_all):
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks.
+        DHC rows for all New York State census blocks.
     """
     # Raw H9 size columns (H9_002N..H9_008N: 1-person through 7+).
     original_cols = [f'H9_{i:03}N' for i in range(2, 9)]
@@ -535,14 +538,14 @@ def plot_occupancy_distribution(df_subset, df_all):
     """Plot housing occupancy (occupied vs. vacant) for the target blocks.
 
     Aggregate plot across target blocks plus one plot per individual
-    block, with NYC-wide averages overlaid.
+    block, with statewide averages overlaid.
 
     Parameters
     ----------
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks.
+        DHC rows for all New York State census blocks.
     """
     # H3_001N: total housing units. H3_002N occupied, H3_003N vacant.
     total_col = 'H3_001N'
@@ -621,7 +624,7 @@ def plot_housing_tenure_distribution(df_subset, df_all):
     df_subset : pandas.DataFrame
         DHC rows for the target census blocks.
     df_all : pandas.DataFrame
-        DHC rows for all NYC census blocks.
+        DHC rows for all New York State census blocks.
     """
     total_col = 'H4_001N'
     owner_cols = ['H4_002N', 'H4_003N']

@@ -1,7 +1,7 @@
 """
 choropleth.py
 =============
-Render county- and CBSA-level choropleth maps for the social-connection
+Render county-level choropleth maps for the social-connection
 variables produced by ``data_cleaning.py``.
 
 Outputs (written to ``plots/choropleths/``):
@@ -251,7 +251,8 @@ def plot_choropleth_per_subplot(
 
 # ----------------------------------------------------------------------
 # County-level connection choropleths (log color scale).
-# These show absolute Inter-, Outgoing, and Total connection counts.
+# These show Inter-, Outgoing, and Total connections, which are
+# proportional to the real numbers.
 # ----------------------------------------------------------------------
 fig, axes = plot_choropleth_per_subplot(
     gdf=gdf_county,
@@ -279,7 +280,7 @@ fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\choropleths\\county_connections_
 
 # ----------------------------------------------------------------------
 # User-count, population, and coverage choropleths.
-# User counts and population are log-scaled because they span ~6
+# User counts and population are log-scaled because they span ~5
 # decades; coverage is linear because it sits in [0.34, 0.63].
 # ----------------------------------------------------------------------
 fig, axes = plot_choropleth_per_subplot(
@@ -325,7 +326,7 @@ gdf_county['total connections per user'] = gdf_county['total connections'] / gdf
 
 # ----------------------------------------------------------------------
 # Per-capita choropleths. Linear scale because the per-capita normalizer
-# already strips out the population-driven baseline.
+# already strips out most of the population-driven baseline.
 # ----------------------------------------------------------------------
 fig, axes = plot_choropleth_per_subplot(
     gdf=gdf_county,
@@ -352,8 +353,9 @@ fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\choropleths\\county_percapita_ch
 
 
 # ----------------------------------------------------------------------
-# Per-user choropleths. This is the post-coverage-rescaling view: any
-# remaining geographic structure here is not driven by population size.
+# Per-user choropleths. Connections per user equal K_r / N, the
+# rescaled degree divided by population, so a trend with population size
+# can remain.
 # ----------------------------------------------------------------------
 fig, axes = plot_choropleth_per_subplot(
     gdf=gdf_county,

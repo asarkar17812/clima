@@ -12,15 +12,16 @@ relation ``k = N^beta * eps``:
   disproportionately more connections per person).
 - ``beta = 1`` indicates linear scaling (constant per-capita rate).
 - ``beta < 1`` indicates sublinear scaling (proportionally fewer
-  connections per person as population grows).
+  connections per person in bigger places).
 
 For each fit, the figure overlays the OLS line, a 95% confidence band
-on the prediction, the mean / median / modal data points, and an inset
+for the line itself, the mean / median / modal data points, and an inset
 text box reporting ``beta``, ``gamma``, ``R^2``, RMSE, RSE, the 95%
 confidence intervals on the slope and intercept, sample size, and the
 mean ESRI user / population estimates.
 
-Outputs (written to ``plots/regressions/``):
+Outputs (shown on screen; written to ``plots/regressions/`` only if the
+``fig.savefig`` lines are uncommented):
 
 - ``county_connection_regressions.png`` (3 panels, one per network type)
 - ``cbsa_connection_regressions.png``
@@ -49,7 +50,7 @@ def log_log_regression_plot_on_ax(df, x_col, y_col, ax, title=None, region=''):
 
     Strips non-positive rows (since log10 is undefined there), fits an
     OLS line in log10 space, and overlays the regression line, a 95%
-    prediction confidence band, the data points, and reference markers
+    confidence band for the line, the data points, and reference markers
     for the mean, median, and modal point.
 
     Parameters
@@ -105,7 +106,7 @@ def log_log_regression_plot_on_ax(df, x_col, y_col, ax, title=None, region=''):
     slope_ci = slope + np.array([-1, 1]) * t_val * se[1]
     intercept_ci = intercept + np.array([-1, 1]) * t_val * se[0]
 
-    # Smooth grid for the fitted line and its prediction confidence band.
+    # Smooth grid for the fitted line and its confidence band.
     x_fit = np.linspace(x.min(), x.max(), 200)
     y_fit = intercept + slope * x_fit
 

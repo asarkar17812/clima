@@ -22,9 +22,11 @@ Outputs (written to ``plots/histograms/``):
 
 - ``connectivity/sci/sci_histograms.png``: County-level SCI distributions.
 - ``connectivity/connections/{county,cbsa,msa,musa}_connections_histograms.png``:
-  Connection-count distributions at each GEOID level.
+  Connection-count distributions. The MSA and muSA figures are drawn
+  from ``df_cbsa``, so they repeat the CBSA one.
 - ``per_capita & per_user/{county,cbsa,msa,musa}_connections_histograms.png``:
-  Connections-per-capita and connections-per-user distributions.
+  Connections-per-capita and connections-per-user distributions, with
+  the same repeat.
 """
 
 import pandas as pd
@@ -204,7 +206,8 @@ def plot_histograms_with_pdfs_kde(
         a, loc_sn, scale_sn = skewnorm.fit(data)
         fitted_pdfs['SkewNormal'] = skewnorm.pdf(bin_centers, a, loc_sn, scale_sn)
 
-        # LogNormal only makes sense on log-transformed data; the
+        # LogNormal is fitted to the raw data, and on the log10 axis it is
+        # the same curve as Normal, so their RMSEs always tie. The
         # change-of-variables factor np.log(10) * 10**bin_centers maps
         # the PDF back to the log10 axis.
         if use_log:
@@ -440,7 +443,8 @@ fig, axes = plot_histograms_with_pdfs_kde(
 plt.show()
 fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\histograms\\connectivity\\connections\\cbsa_connections_histograms.png", dpi=800, bbox_inches='tight')
 
-# MSA-only connection histograms.
+# MSA connection histograms.
+# These use df_cbsa, so they show all CBSAs.
 fig, axes = plot_histograms_with_pdfs_kde(
     dfs=[df_cbsa] * 6,
     cols=['total inter_cbsa connections', 'outer_cbsa_connections', 'total connections',
@@ -466,7 +470,8 @@ fig, axes = plot_histograms_with_pdfs_kde(
 plt.show()
 fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\histograms\\connectivity\\connections\\msa_connections_histograms.png", dpi=800, bbox_inches='tight')
 
-# muSA-only connection histograms.
+# muSA connection histograms.
+# These use df_cbsa, so they show all CBSAs.
 fig, axes = plot_histograms_with_pdfs_kde(
     dfs=[df_cbsa] * 6,
     cols=['total inter_cbsa connections', 'outer_cbsa_connections', 'total connections',
@@ -586,7 +591,8 @@ fig, axes = plot_histograms_with_pdfs_kde(
 plt.show()
 fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\histograms\\per_capita & per_user\\cbsa_connections_histograms.png", dpi=800, bbox_inches='tight')
 
-# MSA-only per-capita and per-user histograms.
+# MSA per-capita and per-user histograms.
+# These use df_cbsa, so they show all CBSAs.
 fig, axes = plot_histograms_with_pdfs_kde(
     dfs=[df_cbsa] * 6,
     cols=['inter_cbsa_connections per capita', 'outer_cbsa_connections per capita', 'total connections per capita',
@@ -611,7 +617,8 @@ fig, axes = plot_histograms_with_pdfs_kde(
 plt.show()
 fig.savefig("F:\\dsl_CLIMA\\submittable\\plots\\histograms\\per_capita & per_user\\msa_connections_histograms.png", dpi=800, bbox_inches='tight')
 
-# muSA-only per-capita and per-user histograms.
+# muSA per-capita and per-user histograms.
+# These use df_cbsa, so they show all CBSAs.
 fig, axes = plot_histograms_with_pdfs_kde(
     dfs=[df_cbsa] * 6,
     cols=['inter_cbsa_connections per capita', 'outer_cbsa_connections per capita', 'total connections per capita',
